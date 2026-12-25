@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MobTV Studio — Marketing Automático</title>
+  <meta name="description" content="Gerador automático de copy e reels para o MobTV + agenda de posts no Instagram." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Archivo:wght@700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/style.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23070708'/%3E%3Ctext x='50' y='64' font-family='Arial' font-size='40' font-weight='900' fill='%23FF2130' text-anchor='middle'%3EM%3C/text%3E%3C/svg%3E" />
+</head>
+<body>
+  <div id="app">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">M</div>
+        <div class="brand-name"><span class="red">Mob</span>TV<span class="brand-sub">Studio</span></div>
+      </div>
+      <nav class="nav">
+        <button class="nav-item active" data-view="dashboard"><span class="ic">◧</span> Painel</button>
+        <button class="nav-item" data-view="copy"><span class="ic">✎</span> Gerar Copy</button>
+        <button class="nav-item" data-view="studio"><span class="ic">▶</span> Estúdio de Reels</button>
+        <button class="nav-item" data-view="schedule"><span class="ic">▦</span> Agenda 15/dia</button>
+        <button class="nav-item" data-view="instagram"><span class="ic">◉</span> Instagram</button>
+        <button class="nav-item" data-view="settings"><span class="ic">⚙</span> Config</button>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="status-pill" id="igStatus"><span class="dot"></span> Instagram: desconectado</div>
+        <a class="site-link" href="https://mobtvapp.vercel.app" target="_blank" rel="noopener">Abrir MobTV ↗</a>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+      <!-- ========== DASHBOARD ========== -->
+      <section class="view active" id="view-dashboard">
+        <header class="view-head">
+          <div>
+            <h1>Painel</h1>
+            <p class="sub">Marketing automático do MobTV — copy + reels + agenda.</p>
+          </div>
+          <button class="btn btn-primary" id="btnGenerateDay">⚡ Gerar lote do dia (15)</button>
+        </header>
+
+        <div class="stat-grid">
+          <div class="stat"><div class="stat-val" id="statQueued">0</div><div class="stat-lbl">Na fila hoje</div></div>
+          <div class="stat"><div class="stat-val" id="statReels">0</div><div class="stat-lbl">Reels gerados</div></div>
+          <div class="stat"><div class="stat-val" id="statPosted">0</div><div class="stat-lbl">Postados</div></div>
+          <div class="stat"><div class="stat-val">15</div><div class="stat-lbl">Meta diária</div></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Fila de hoje</h2><span class="muted" id="todayLabel"></span></div>
+          <div id="dashQueue" class="queue-list"></div>
+        </div>
+      </section>
+
+      <!-- ========== COPY ========== -->
+      <section class="view" id="view-copy">
+        <header class="view-head">
+          <div><h1>Gerar Copy</h1><p class="sub">Legendas, hashtags e CTA em pt-BR, prontos pro reel.</p></div>
+        </header>
+        <div class="two-col">
+          <div class="panel">
+            <div class="field">
+              <label>Tema / Ângulo</label>
+              <select id="copyAngle"></select>
+            </div>
+            <div class="field">
+              <label>Título / Categoria em destaque (opcional)</label>
+              <input id="copyTitle" placeholder="Ex.: 007 Cassino Royale, ou Terror" />
+            </div>
+            <div class="row">
+              <button class="btn btn-primary" id="btnCopyGen">Gerar copy</button>
+              <button class="btn" id="btnCopyRegen">↻ Variar</button>
+            </div>
+            <p class="hint">100% offline, custo $0. Dá pra refinar com IA grátis em Config.</p>
+          </div>
+          <div class="panel">
+            <div class="copy-out">
+              <div class="copy-block"><span class="copy-tag">Headline</span><p id="outHeadline" class="copy-headline">—</p></div>
+              <div class="copy-block"><span class="copy-tag">Legenda</span><p id="outCaption">—</p></div>
+              <div class="copy-block"><span class="copy-tag">Hashtags</span><p id="outHashtags" class="hashtags">—</p></div>
+              <div class="copy-block"><span class="copy-tag">CTA</span><p id="outCTA">—</p></div>
+              <button class="btn btn-ghost" id="btnCopyClipboard">⧉ Copiar tudo</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== STUDIO ========== -->
+      <section class="view" id="view-studio">
+        <header class="view-head">
+          <div><h1>Estúdio de Reels</h1><p class="sub">Motion graphics estilo After Effects + desenho, renderizado no navegador.</p></div>
+        </header>
+        <div class="studio">
+          <div class="studio-controls panel">
+            <div class="field">
+              <label>Estilo visual</label>
+              <select id="reelStyle"></select>
+            </div>
+            <div class="field">
+              <label>Texto principal</label>
+              <input id="reelMain" placeholder="A CASA DA ARMADILHA" />
+            </div>
+            <div class="field">
+              <label>Subtexto</label>
+              <input id="reelSub" placeholder="Agora no MobTV" />
+            </div>
+            <div class="field">
+              <label>Selo</label>
+              <input id="reelBadge" placeholder="LANÇAMENTO" />
+            </div>
+            <div class="row">
+              <button class="btn btn-primary" id="btnReelPlay">▶ Pré-visualizar</button>
+              <button class="btn" id="btnReelShuffle">🎲 Sortear estilo</button>
+            </div>
+            <div class="row">
+              <button class="btn btn-record" id="btnReelExport">● Exportar vídeo</button>
+            </div>
+            <div id="exportProgress" class="progress hidden"><div class="progress-bar" id="exportBar"></div><span id="exportLbl"></span></div>
+            <p class="hint">Saída: vídeo 1080×1920 (9:16). Download direto, sem custo.</p>
+          </div>
+          <div class="studio-stage">
+            <div class="phone">
+              <canvas id="reelCanvas" width="1080" height="1920"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== SCHEDULE ========== -->
+      <section class="view" id="view-schedule">
+        <header class="view-head">
+          <div><h1>Agenda — 15 reels/dia</h1><p class="sub">Fila diária com horários distribuídos. Pronta pro auto-post.</p></div>
+          <div class="row">
+            <button class="btn" id="btnClearDay">Limpar dia</button>
+            <button class="btn btn-primary" id="btnFillDay">⚡ Preencher 15 slots</button>
+          </div>
+        </header>
+        <div class="panel">
+          <div class="sched-head">
+            <input type="date" id="schedDate" />
+            <span class="muted" id="schedCount">0 / 15</span>
+          </div>
+          <div id="scheduleList" class="schedule-list"></div>
+        </div>
+      </section>
+
+      <!-- ========== INSTAGRAM ========== -->
+      <section class="view" id="view-instagram">
+        <header class="view-head">
+          <div><h1>Instagram</h1><p class="sub">Conexão oficial via Instagram Graph API (conta Business/Creator).</p></div>
+        </header>
+        <div class="panel ig-panel">
+          <ol class="ig-steps">
+            <li>Converta a conta do MobTV para <b>Business</b> ou <b>Creator</b> e ligue a uma <b>Página do Facebook</b>.</li>
+            <li>Crie um app em <a href="https://developers.facebook.com" target="_blank" rel="noopener">developers.facebook.com</a> e gere um <b>token de longa duração</b> com permissões <code>instagram_content_publish</code>.</li>
+            <li>Cole abaixo o <b>IG Business ID</b> e o <b>token</b>. (Ficam só no seu navegador.)</li>
+          </ol>
+          <div class="field"><label>IG Business Account ID</label><input id="igId" placeholder="17841400000000000" /></div>
+          <div class="field"><label>Access Token (longa duração)</label><input id="igToken" type="password" placeholder="EAAG..." /></div>
+          <div class="field"><label>Base URL pública dos vídeos (onde os reels ficam hospedados)</label><input id="igVideoBase" placeholder="https://seu-storage.com/reels/" /></div>
+          <div class="row">
+            <button class="btn btn-primary" id="btnIgConnect">Verificar conexão</button>
+            <button class="btn btn-ghost" id="btnIgClear">Esquecer</button>
+          </div>
+          <p id="igMsg" class="hint"></p>
+          <div class="note">
+            <b>Como o robô posta sozinho:</b> o Instagram exige uma <i>URL pública</i> do vídeo. Na aba Config há o guia do cron grátis (Vercel Cron ou GitHub Actions) que publica os reels da fila automaticamente — explicado no deploy.
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== SETTINGS ========== -->
+      <section class="view" id="view-settings">
+        <header class="view-head"><div><h1>Config</h1><p class="sub">Refino opcional de copy com IA grátis e preferências.</p></div></header>
+        <div class="panel">
+          <div class="field">
+            <label>IA de copy (opcional, grátis)</label>
+            <select id="aiProvider">
+              <option value="none">Desligado (templates, $0)</option>
+              <option value="gemini">Google Gemini (free tier)</option>
+              <option value="groq">Groq (free tier)</option>
+            </select>
+          </div>
+          <div class="field"><label>API key da IA (opcional)</label><input id="aiKey" type="password" placeholder="cole aqui se quiser refino por IA" /></div>
+          <div class="field"><label>Idioma dos posts</label>
+            <select id="lang"><option value="pt-BR">Português (BR)</option><option value="en">Inglês</option></select>
+          </div>
+          <button class="btn btn-primary" id="btnSaveSettings">Salvar</button>
+          <p class="hint">Tudo é salvo localmente no seu navegador (localStorage). Nada vai pra servidor.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

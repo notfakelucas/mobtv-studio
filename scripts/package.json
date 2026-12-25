@@ -1,0 +1,11 @@
+{
+  "name": "mobtv-robo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "post-one": "node post-one.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}

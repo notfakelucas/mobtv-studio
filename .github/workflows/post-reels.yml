@@ -1,0 +1,51 @@
+name: MobTV auto-reels
+
+# Posta reels no Instagram em horários distribuídos (anti-spam).
+# Comece com POUCOS horários e aumente aos poucos. Hora em UTC (BR = UTC-3).
+on:
+  schedule:
+    - cron: '0 12 * * *'   # 09:00 BRT
+    - cron: '0 16 * * *'   # 13:00 BRT
+    - cron: '0 20 * * *'   # 17:00 BRT
+    - cron: '0 23 * * *'   # 20:00 BRT
+    - cron: '0 1  * * *'   # 22:00 BRT
+  workflow_dispatch: {}      # permite rodar manualmente pra testar
+
+concurrency: mobtv-post
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # pra commitar o mp4 e gerar a URL pública
+    env:
+      APP_URL: ${{ vars.APP_URL }}                     # ex: https://seu-app.vercel.app
+      VIDEO_BASE_URL: ${{ vars.VIDEO_BASE_URL }}       # ex: https://raw.githubusercontent.com/USER/REPO/main/public-reels/
+      IG_BUSINESS_ID: ${{ secrets.IG_BUSINESS_ID }}
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Install deps
+        working-directory: scripts
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+      - name: Gerar reel
+        run: node scripts/post-one.mjs
+      - name: Commitar vídeo (gera URL pública)
+        run: |
+          git config user.name "mobtv-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add public-reels scripts/last.json
+          git commit -m "reel $(date -u +%FT%TZ)" || echo "nada a commitar"
+          git push
+      - name: Publicar no Instagram
+        run: node scripts/publish-last.mjs
+      - name: Limpar reels antigos (mantém os 40 últimos)
+        run: |
+          ls -1t public-reels/*.mp4 2>/dev/null | tail -n +41 | xargs -r git rm -q || true
+          git commit -m "cleanup" || echo "nada"
+          git push || true

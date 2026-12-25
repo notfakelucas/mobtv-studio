@@ -1,0 +1,16 @@
+{
+  "name": "MobTV",
+  "url": "https://mobtvapp.vercel.app",
+  "colors": {
+    "bg": "#070708",
+    "surface": "#141418",
+    "text": "#F6F6F8",
+    "muted": "#A2A2AD",
+    "red": "#FF2130",
+    "redDark": "#C8111D"
+  },
+  "font": "Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+  "voice": "pt-BR, energetico, direto, chamada pra assistir",
+  "categorias": ["Filmes","Series","Ao Vivo","Lancamentos","Acao","Terror","Comedia","Animacao","Doramas","Novelas","4K UHD"],
+  "tagline_ideas": ["Tudo num lugar so","Seu cinema em casa","Filmes, series e ao vivo sem limites"]
+}
