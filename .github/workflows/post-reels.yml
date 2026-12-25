@@ -40,6 +40,7 @@ jobs:
           npm install
           npx playwright install --with-deps chromium
       - name: Jitter humano (espera 0–12 min)
+        if: github.event_name == 'schedule'
         run: |
           J=$((RANDOM % 720))
           echo "Esperando ${J}s pra o horário não ficar cravado/robótico…"
