@@ -4,6 +4,7 @@ import { STYLES, styleById, ReelPlayer, randomStyle } from './reel.js';
 import { recordReel, downloadBlob, exportSupported } from './recorder.js';
 import * as Sched from './schedule.js';
 import * as IG from './instagram.js';
+import * as Safety from './safety.js';
 
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -33,6 +34,7 @@ function initNav(){
     $('#view-'+v).classList.add('active');
     if(v==='dashboard') renderDashboard();
     if(v==='schedule') renderSchedule();
+    if(v==='safety') renderSafety();
     if(v==='studio' && player) player.play();
     else if(player) player.stop();
   }));
@@ -104,7 +106,7 @@ async function exportCurrent(){
 function initSchedule(){
   $('#schedDate').value=Sched.todayStr();
   $('#schedDate').addEventListener('change',renderSchedule);
-  $('#btnFillDay').addEventListener('click',()=>{ const d=$('#schedDate').value; Sched.generateDay(d,15); toast('15 reels planejados ✓'); renderSchedule(); renderDashboard(); });
+  $('#btnFillDay').addEventListener('click',()=>{ const d=$('#schedDate').value; const n=Safety.effectiveMax(); if(n<1){ toast('⛔ Robô pausado (aba Segurança)'); return; } Sched.generateDay(d,n); toast(n<15?`${n} reels planejados (limite de segurança)`:'15 reels planejados ✓'); renderSchedule(); renderDashboard(); });
   $('#btnClearDay').addEventListener('click',()=>{ Sched.clearDay($('#schedDate').value); renderSchedule(); renderDashboard(); });
 }
 function renderSchedule(){
@@ -177,34 +179,75 @@ function renderDashboard(){
   if(slots.length>8){ const more=document.createElement('div'); more.className='queue-empty'; more.textContent=`+ ${slots.length-8} na aba Agenda`; q.appendChild(more); }
 }
 function initDashboard(){
-  $('#btnGenerateDay').addEventListener('click',()=>{ Sched.generateDay(Sched.todayStr(),15); toast('Lote do dia gerado: 15 reels ✓'); renderDashboard(); });
+  $('#btnGenerateDay').addEventListener('click',()=>{
+    const n=Safety.effectiveMax();
+    if(n<1){ toast('⛔ Robô pausado (aba Segurança)'); return; }
+    Sched.generateDay(Sched.todayStr(),n);
+    toast(n<15?`Lote: ${n} reels (limite de segurança/aquecimento)`:'Lote do dia: 15 reels ✓');
+    renderDashboard();
+  });
 }
 
 /* ---------------- INSTAGRAM ---------------- */
 function initInstagram(){
   const c=IG.loadCreds();
-  if(c.igId)$('#igId').value=c.igId; if(c.token)$('#igToken').value=c.token; if(c.videoBase)$('#igVideoBase').value=c.videoBase;
+  if(c.token)$('#igToken').value=c.token; if(c.igId)$('#igId').value=c.igId;
+  if(IG.isConnected()) showConnected(c);
   updateIgStatus();
-  $('#btnIgConnect').addEventListener('click',async()=>{
-    const igId=$('#igId').value.trim(), token=$('#igToken').value.trim(), videoBase=$('#igVideoBase').value.trim();
-    $('#igMsg').textContent='Verificando…';
-    try{
-      const info=await IG.verify(igId,token);
-      IG.saveCreds({igId,token,videoBase,verified:true,username:info.username});
-      $('#igMsg').textContent=`✓ Conectado como @${info.username} — ${info.followers??'?'} seguidores.`;
-      toast('Instagram conectado: @'+info.username);
-    }catch(e){
-      IG.saveCreds({igId,token,videoBase,verified:false});
-      $('#igMsg').textContent='⚠ '+e.message;
-    }
-    updateIgStatus();
-  });
-  $('#btnIgClear').addEventListener('click',()=>{ IG.clearCreds(); $('#igId').value='';$('#igToken').value='';$('#igVideoBase').value=''; $('#igMsg').textContent='Credenciais apagadas.'; updateIgStatus(); });
+  $('#btnIgConnect').addEventListener('click',connectIg);
+  $('#btnIgClear').addEventListener('click',()=>{ IG.clearCreds(); $('#igToken').value=''; $('#igResult').classList.add('hidden'); $('#igRobo').classList.add('hidden'); $('#igMsg').textContent='Desconectado.'; updateIgStatus(); });
+  $('#btnCopyCmds').addEventListener('click',()=>navigator.clipboard.writeText($('#igCmds').textContent).then(()=>toast('Comandos copiados ✓')));
+}
+async function connectIg(){
+  const token=$('#igToken').value.trim();
+  const manualId=$('#igId').value.trim();
+  if(!token){ $('#igMsg').textContent='Cole o token do passo 2.'; return; }
+  $('#igMsg').textContent='Conectando…';
+  try{
+    let info;
+    if(manualId){ const v=await IG.verify(manualId,token); info={igId:manualId,username:v.username,followers:v.followers}; }
+    else { info=await IG.discover(token); }
+    IG.saveCreds({igId:info.igId,token,verified:true,username:info.username});
+    Safety.touchConnected();
+    showConnected(info); $('#igMsg').textContent='';
+    toast('Conectado: @'+info.username);
+  }catch(e){ $('#igMsg').textContent='⚠ '+e.message; }
+  updateIgStatus();
+}
+function showConnected(info){
+  $('#igResult').classList.remove('hidden');
+  $('#igUser').textContent='@'+(info.username||'conta conectada');
+  $('#igMeta').textContent=(info.followers!=null?info.followers+' seguidores · ':'')+'ID '+info.igId;
+  $('#igRobo').classList.remove('hidden');
+  $('#igCmds').textContent=
+    'gh secret set IG_ACCESS_TOKEN -R notfakelucas/mobtv-studio --body "SEU_TOKEN_AQUI"\n'+
+    'gh secret set IG_BUSINESS_ID  -R notfakelucas/mobtv-studio --body "'+info.igId+'"';
 }
 function updateIgStatus(){
   const pill=$('#igStatus'); const c=IG.loadCreds();
   if(IG.isConnected()){ pill.classList.add('ok'); pill.innerHTML=`<span class="dot"></span> Instagram: @${c.username||'conectado'}`; }
   else { pill.classList.remove('ok'); pill.innerHTML='<span class="dot"></span> Instagram: desconectado'; }
+}
+
+/* ---------------- SAFETY ---------------- */
+function renderSafety(){
+  const { score, items } = Safety.audit();
+  const el=$('#safetyScore'); el.textContent=score;
+  el.className='score-num '+(score>=80?'good':score>=55?'warn':'bad');
+  $('#safetyVerdict').textContent = score>=80?'Configuração segura ✓' : score>=55?'Aceitável — dá pra reforçar' : 'Risco alto — ajuste abaixo';
+  const list=$('#auditList'); list.innerHTML='';
+  items.forEach(i=>{ const d=document.createElement('div'); d.className='audit-item '+i.level;
+    const ic=i.level==='ok'?'✓':i.level==='warn'?'!':'✕';
+    d.innerHTML=`<span class="audit-ic">${ic}</span><div><b>${esc(i.label)}</b><p>${esc(i.detail)}</p></div>`; list.appendChild(d); });
+}
+function initSafety(){
+  const s=Safety.getSafety();
+  $('#swWarmup').checked=s.warmup; $('#inMax').value=s.maxPerDay; $('#inGap').value=s.minGapMin; $('#swPause').checked=s.paused;
+  $('#btnSaveSafety').addEventListener('click',()=>{
+    Safety.setSafety({ warmup:$('#swWarmup').checked, maxPerDay:parseInt($('#inMax').value)||5, minGapMin:parseInt($('#inGap').value)||60, paused:$('#swPause').checked });
+    toast('Proteção salva ✓'); renderSafety(); updateIgStatus();
+  });
+  $('#btnAuditRefresh').addEventListener('click',renderSafety);
 }
 
 /* ---------------- SETTINGS ---------------- */
@@ -223,7 +266,7 @@ function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 /* ---------------- boot ---------------- */
 async function boot(){
   try{ await Promise.all([document.fonts.load('900 100px Archivo'),document.fonts.load('800 50px Inter'),document.fonts.load('600 40px Inter')]); }catch(_){}
-  initNav(); initCopy(); initStudio(); initSchedule(); initDashboard(); initInstagram(); initSettings();
+  initNav(); initCopy(); initStudio(); initSchedule(); initDashboard(); initInstagram(); initSafety(); initSettings();
   renderDashboard();
   player.play();
 

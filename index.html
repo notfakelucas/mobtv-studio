@@ -25,6 +25,7 @@
         <button class="nav-item" data-view="studio"><span class="ic">▶</span> Estúdio de Reels</button>
         <button class="nav-item" data-view="schedule"><span class="ic">▦</span> Agenda 15/dia</button>
         <button class="nav-item" data-view="instagram"><span class="ic">◉</span> Instagram</button>
+        <button class="nav-item" data-view="safety"><span class="ic">🛡</span> Segurança</button>
         <button class="nav-item" data-view="settings"><span class="ic">⚙</span> Config</button>
       </nav>
       <div class="sidebar-foot">
@@ -153,25 +154,103 @@
       <!-- ========== INSTAGRAM ========== -->
       <section class="view" id="view-instagram">
         <header class="view-head">
-          <div><h1>Instagram</h1><p class="sub">Conexão oficial via Instagram Graph API (conta Business/Creator).</p></div>
+          <div><h1>Conectar Instagram</h1><p class="sub">Cole 1 token e pronto — o resto é automático. Oficial e seguro.</p></div>
         </header>
         <div class="panel ig-panel">
-          <ol class="ig-steps">
-            <li>Converta a conta do MobTV para <b>Business</b> ou <b>Creator</b> e ligue a uma <b>Página do Facebook</b>.</li>
-            <li>Crie um app em <a href="https://developers.facebook.com" target="_blank" rel="noopener">developers.facebook.com</a> e gere um <b>token de longa duração</b> com permissões <code>instagram_content_publish</code>.</li>
-            <li>Cole abaixo o <b>IG Business ID</b> e o <b>token</b>. (Ficam só no seu navegador.)</li>
-          </ol>
-          <div class="field"><label>IG Business Account ID</label><input id="igId" placeholder="17841400000000000" /></div>
-          <div class="field"><label>Access Token (longa duração)</label><input id="igToken" type="password" placeholder="EAAG..." /></div>
-          <div class="field"><label>Base URL pública dos vídeos (onde os reels ficam hospedados)</label><input id="igVideoBase" placeholder="https://seu-storage.com/reels/" /></div>
-          <div class="row">
-            <button class="btn btn-primary" id="btnIgConnect">Verificar conexão</button>
-            <button class="btn btn-ghost" id="btnIgClear">Esquecer</button>
+          <div class="ig-wizard">
+            <div class="ig-step">
+              <span class="ig-num">1</span>
+              <div>
+                <b>Conta profissional + Página</b>
+                <p class="muted">No Instagram do MobTV: <b>Config → Conta → Mudar para profissional</b> (Business). Depois ligue a uma <b>Página do Facebook</b>.</p>
+              </div>
+            </div>
+            <div class="ig-step">
+              <span class="ig-num">2</span>
+              <div>
+                <b>Gerar o token</b>
+                <p class="muted">Abra o gerador da Meta, marque as permissões abaixo e clique em <i>Generate Access Token</i>.</p>
+                <a class="btn btn-ghost" href="https://developers.facebook.com/tools/explorer/" target="_blank" rel="noopener">Abrir gerador de token ↗</a>
+                <p class="hint">Permissões: <code>instagram_basic</code> · <code>instagram_content_publish</code> · <code>pages_show_list</code> · <code>business_management</code></p>
+              </div>
+            </div>
+            <div class="ig-step">
+              <span class="ig-num">3</span>
+              <div style="flex:1">
+                <b>Colar e conectar</b>
+                <p class="muted">Cole só o token. Sua conta, @ e ID eu descubro sozinho.</p>
+                <div class="field"><input id="igToken" type="password" placeholder="Cole aqui o token (EAAG...)" /></div>
+                <div class="row">
+                  <button class="btn btn-primary" id="btnIgConnect">⚡ Conectar</button>
+                  <button class="btn btn-ghost" id="btnIgClear">Desconectar</button>
+                </div>
+                <p id="igMsg" class="hint"></p>
+              </div>
+            </div>
           </div>
-          <p id="igMsg" class="hint"></p>
-          <div class="note">
-            <b>Como o robô posta sozinho:</b> o Instagram exige uma <i>URL pública</i> do vídeo. Na aba Config há o guia do cron grátis (Vercel Cron ou GitHub Actions) que publica os reels da fila automaticamente — explicado no deploy.
+
+          <div id="igResult" class="ig-connected hidden">
+            <span class="ig-ok-dot"></span>
+            <div><b id="igUser">@conta</b><div class="muted" id="igMeta"></div></div>
           </div>
+
+          <div id="igRobo" class="note hidden">
+            <b>🤖 Ligar o robô (postar sozinho)</b>
+            <p class="hint">Rode estes 2 comandos (GitHub CLI logado), ou cole os valores em <a href="https://github.com/notfakelucas/mobtv-studio/settings/secrets/actions" target="_blank" rel="noopener">Settings → Secrets</a> do repositório:</p>
+            <pre id="igCmds" class="code-block"></pre>
+            <button class="btn" id="btnCopyCmds">⧉ Copiar comandos</button>
+            <p class="hint">Mais simples ainda: me manda o token aqui no chat que eu ligo o robô pra você.</p>
+          </div>
+
+          <details class="ig-manual">
+            <summary>Modo manual (se a conexão automática falhar por CORS)</summary>
+            <div class="field"><label>IG Business Account ID</label><input id="igId" placeholder="17841400000000000" /></div>
+            <p class="hint">Preencha só se o passo 3 não descobrir sozinho — aí clico em Conectar usando este ID.</p>
+          </details>
+        </div>
+      </section>
+
+      <!-- ========== SAFETY ========== -->
+      <section class="view" id="view-safety">
+        <header class="view-head">
+          <div><h1>Segurança da conta</h1><p class="sub">Blindagem anti-ban: limites, aquecimento e auditoria.</p></div>
+          <button class="btn" id="btnAuditRefresh">↻ Reavaliar</button>
+        </header>
+
+        <div class="safety-banner">
+          <b>Honesto e importante:</b> nenhuma ferramenta garante 100% que o Instagram nunca vá agir contra uma conta — a moderação é caixa-preta. O que isto faz é <b>reduzir o risco ao máximo</b>: só API oficial, volume conservador, aquecimento gradual, espaçamento humano, conteúdo variado e <b>parada automática</b> se a API acusar qualquer problema.
+        </div>
+
+        <div class="panel">
+          <div class="score-ring">
+            <div class="score-num" id="safetyScore">—</div>
+            <div>
+              <div style="font-weight:700;font-size:16px" id="safetyVerdict">Avaliando…</div>
+              <div class="score-lbl">Pontuação de segurança da configuração atual</div>
+            </div>
+          </div>
+          <div id="auditList" class="audit-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Ajustes de proteção</h2></div>
+          <div class="toggle-row">
+            <div class="t-label"><b>Modo aquecimento</b><p>Conta nova sobe o volume aos poucos (3 → 5 → 8 → 11 → 15/dia conforme a idade).</p></div>
+            <label class="switch"><input type="checkbox" id="swWarmup"><span></span></label>
+          </div>
+          <div class="toggle-row">
+            <div class="t-label"><b>Máximo por dia</b><p>Teto que você define. O aquecimento pode reduzir ainda mais.</p></div>
+            <input class="num-input" type="number" id="inMax" min="1" max="15">
+          </div>
+          <div class="toggle-row">
+            <div class="t-label"><b>Espaçamento mínimo (min)</b><p>Intervalo entre posts. 45+ recomendado.</p></div>
+            <input class="num-input" type="number" id="inGap" min="20" max="240" step="5">
+          </div>
+          <div class="toggle-row">
+            <div class="t-label"><b>⛔ Pausar tudo (kill-switch)</b><p>Interrompe qualquer postagem na hora. Modo mais seguro possível.</p></div>
+            <label class="switch danger"><input type="checkbox" id="swPause"><span></span></label>
+          </div>
+          <button class="btn btn-primary" id="btnSaveSafety" style="margin-top:16px">Salvar proteção</button>
         </div>
       </section>
 

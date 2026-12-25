@@ -9,6 +9,21 @@ export function clearCreds(){ localStorage.removeItem(KEY); }
 
 export function isConnected(){ const c=loadCreds(); return !!(c.igId && c.token && c.verified); }
 
+// Auto-descobre a conta Instagram Business a partir SÓ do token.
+export async function discover(token){
+  if(!token) throw new Error('Cole o token gerado na Meta.');
+  const url=`${GRAPH}/me/accounts?fields=name,instagram_business_account{id,username,followers_count}&access_token=${encodeURIComponent(token)}`;
+  let res;
+  try{ res=await fetch(url); }
+  catch(e){ throw new Error('O navegador bloqueou a verificação (CORS). O robô no servidor ainda funciona — use o Modo manual.'); }
+  const j=await res.json().catch(()=>({}));
+  if(!res.ok || j.error){ throw new Error(j.error?.message||`Erro ${res.status}. O token pode estar inválido ou sem permissões.`); }
+  const page=(j.data||[]).find(p=>p.instagram_business_account);
+  if(!page) throw new Error('Nenhuma conta Instagram Business ligada a uma Página do Facebook foi encontrada nesse token. Confira o passo 1.');
+  const ig=page.instagram_business_account;
+  return { igId:ig.id, username:ig.username, followers:ig.followers_count, page:page.name };
+}
+
 // Verify by reading the IG business account profile.
 export async function verify(igId, token){
   if(!igId||!token) throw new Error('Preencha o IG Business ID e o token.');
