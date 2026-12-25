@@ -1,14 +1,16 @@
 name: MobTV auto-reels
 
-# Posta reels no Instagram em horários distribuídos (anti-spam).
-# Comece com POUCOS horários e aumente aos poucos. Hora em UTC (BR = UTC-3).
+# Posta reels em HORÁRIOS DE PICO reais do Instagram (BR), com minutos "humanos"
+# (não cravados na hora) + jitter aleatório no job. Hora em UTC (BR = UTC-3).
+# Começa com 5/dia (seguro). Pra chegar a 15, adicione mais linhas cron nos picos
+# (ex.: manhã 7-9h, almoço 12-13h, tarde 15-16h, noite 18-22h) — suba gradual.
 on:
   schedule:
-    - cron: '0 12 * * *'   # 09:00 BRT
-    - cron: '0 16 * * *'   # 13:00 BRT
-    - cron: '0 20 * * *'   # 17:00 BRT
-    - cron: '0 23 * * *'   # 20:00 BRT
-    - cron: '0 1  * * *'   # 22:00 BRT
+    - cron: '12 10 * * *'   # ~07:12 BRT  (acordar/commute)
+    - cron: '34 15 * * *'   # ~12:34 BRT  (almoço)
+    - cron: '21 18 * * *'   # ~15:21 BRT  (tarde)
+    - cron: '47 21 * * *'   # ~18:47 BRT  (saída do trabalho)
+    - cron: '9  0  * * *'   # ~21:09 BRT  (pico da noite)
   workflow_dispatch: {}      # permite rodar manualmente pra testar
 
 concurrency: mobtv-post
@@ -33,6 +35,11 @@ jobs:
         run: |
           npm install
           npx playwright install --with-deps chromium
+      - name: Jitter humano (espera 0–12 min)
+        run: |
+          J=$((RANDOM % 720))
+          echo "Esperando ${J}s pra o horário não ficar cravado/robótico…"
+          sleep $J
       - name: Gerar reel
         run: node scripts/post-one.mjs
       - name: Commitar vídeo (gera URL pública)
