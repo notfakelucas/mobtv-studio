@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MobTV — Galeria de Reels</title>
+<meta name="robots" content="noindex">
+<style>
+  :root{ --bg:#070708; --surface:#141418; --surface2:#1b1b22; --line:#26262e; --text:#F6F6F8; --muted:#A2A2AD; --red:#FF2130; --red-dark:#C8111D; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:radial-gradient(1100px 600px at 85% -12%, rgba(255,33,48,.13), transparent 60%),var(--bg);color:var(--text);font:16px/1.5 Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh}
+  .wrap{max-width:1200px;margin:0 auto;padding:30px 22px 90px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:6px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--red);color:#fff;font-weight:900;font-size:22px;box-shadow:0 6px 18px rgba(255,33,48,.4)}
+  .name{font-weight:800;font-size:22px;letter-spacing:-.5px}.name .r{color:var(--red)}
+  .sub{color:var(--muted);font-size:13px;margin-top:2px}
+  .count{color:var(--muted);font-size:13px;border:1px solid var(--line);background:var(--surface);padding:7px 13px;border-radius:999px}
+  h1{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:26px 2px 16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px}
+  .card{background:linear-gradient(180deg,var(--surface),#0d0d12);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+  .ph{aspect-ratio:9/16;background:#000;position:relative}
+  .ph video{width:100%;height:100%;object-fit:cover;display:block}
+  .tag{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.6);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:11px;color:#fff}
+  .meta{padding:13px}
+  .cap{font-size:13px;color:#d7d7de;white-space:pre-wrap;max-height:112px;overflow:auto}
+  .acts{display:flex;gap:8px;margin-top:11px}
+  .btn{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:700 13px/1 inherit;cursor:pointer;text-align:center;text-decoration:none}
+  .btn.pri{background:rgba(255,33,48,.15);border-color:var(--red);color:#fff}
+  .empty{color:var(--muted);text-align:center;padding:70px 10px;border:1px dashed var(--line);border-radius:18px}
+  .empty b{color:var(--text)}
+  footer{color:var(--muted);font-size:12px;margin-top:40px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">M</div>
+      <div>
+        <div class="name">Mob<span class="r">TV</span> · Galeria</div>
+        <div class="sub">Reels prontos pra salvar e postar</div>
+      </div>
+    </div>
+    <div class="count" id="count">—</div>
+  </header>
+
+  <h1>Reels</h1>
+  <div id="grid" class="grid"></div>
+</div>
+
+<footer>MobTV · gerado no automático · <span id="stamp"></span></footer>
+
+<script>
+const $=s=>document.querySelector(s);
+function cpy(btn, text){ navigator.clipboard.writeText(text); const o=btn.textContent; btn.textContent='✓ copiada'; setTimeout(()=>btn.textContent=o,1200); }
+function card(r){
+  const el=document.createElement('div'); el.className='card';
+  const src='reels/'+r.file;
+  el.innerHTML=`<div class="ph"><span class="tag">${r.date||''}</span><video src="${src}" controls loop playsinline preload="metadata"></video></div>
+    <div class="meta"><div class="cap">${(r.caption||'').replace(/</g,'&lt;')}</div>
+    <div class="acts"><button class="btn pri">📋 Legenda</button><a class="btn" href="${src}" download>⬇️ MP4</a></div></div>`;
+  el.querySelector('.btn.pri').addEventListener('click', e=>cpy(e.currentTarget, r.caption||''));
+  return el;
+}
+(async ()=>{
+  $('#stamp').textContent=new Date().toLocaleDateString('pt-BR');
+  let reels=[];
+  try{ reels=await fetch('reels/reels.json',{cache:'no-store'}).then(r=>r.json()); }catch{}
+  if(!Array.isArray(reels)) reels=[];
+  reels.sort((a,b)=>(b.ts||0)-(a.ts||0));
+  $('#count').textContent=reels.length+' reel'+(reels.length===1?'':'s');
+  const g=$('#grid');
+  if(!reels.length){ g.innerHTML='<div class="empty">Ainda sem reels aqui.<br><b>Gere no Kaggle</b>, coloque os arquivos em <b>reels/</b> e atualize o <b>reels.json</b>.</div>'; return; }
+  reels.forEach(r=>g.appendChild(card(r)));
+})();
+</script>
+</body>
+</html>
